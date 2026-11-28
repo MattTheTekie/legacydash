@@ -36,7 +36,6 @@ final class VlcMediaPlayer {
     private int networkCachingMs = 1000;
     private int windowWidth;
     private int windowHeight;
-    private boolean performanceMode;
     private int videoWidth;
     private int videoHeight;
     private volatile long pendingSeekTime = -1;
@@ -67,6 +66,8 @@ final class VlcMediaPlayer {
                 if (released) return;
                 updateVideoTrackInfo();
                 applyVideoFit();
+                main.postDelayed(() -> { if (!released) updateVideoTrackInfo(); }, 300);
+                main.postDelayed(() -> { if (!released) updateVideoTrackInfo(); }, 1000);
                 if (!prepared) {
                     prepared = true;
                     if (preparedListener != null) preparedListener.onPrepared(this);
@@ -110,8 +111,10 @@ final class VlcMediaPlayer {
             if (track == null || track.width <= 0 || track.height <= 0) return;
             int width = track.width;
             int height = track.height;
-            if (track.orientation == Media.VideoTrack.Orientation.LeftBottom
-                    || track.orientation == Media.VideoTrack.Orientation.RightTop) {
+            if (track.orientation == Media.VideoTrack.Orientation.LeftTop
+                    || track.orientation == Media.VideoTrack.Orientation.LeftBottom
+                    || track.orientation == Media.VideoTrack.Orientation.RightTop
+                    || track.orientation == Media.VideoTrack.Orientation.RightBottom) {
                 int swap = width;
                 width = height;
                 height = swap;
@@ -133,8 +136,6 @@ final class VlcMediaPlayer {
             player.setScale(0f);
         } catch (Exception ignored) { }
     }
-
-    void setPerformanceMode(boolean enabled) { performanceMode = enabled; }
 
     void setSurface(Surface surface) {
         IVLCVout out = player.getVLCVout();
@@ -185,14 +186,6 @@ final class VlcMediaPlayer {
         currentMedia = new Media(libVLC, Uri.parse(source));
         currentMedia.addOption(":network-caching=" + networkCachingMs);
         currentMedia.addOption(":http-reconnect");
-        if (performanceMode) {
-            // Favor keeping motion current on low-power ARM receivers over perfect decoding of every frame.
-            currentMedia.addOption(":avcodec-skiploopfilter=4");
-            currentMedia.addOption(":avcodec-skip-frame=2");
-            currentMedia.addOption(":avcodec-fast");
-            currentMedia.addOption(":drop-late-frames");
-            currentMedia.addOption(":skip-frames");
-        }
         player.setMedia(currentMedia);
         currentMedia.release();
         currentMedia = null;
