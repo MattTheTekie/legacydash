@@ -35,6 +35,8 @@ final class VlcMediaPlayer {
     private boolean released;
     private int videoWidth;
     private int videoHeight;
+    private long pendingSeekTime = -1;
+    private final Runnable seekFallback = () -> completeSeek();
     private OnPreparedListener preparedListener;
     private OnCompletionListener completionListener;
     private OnErrorListener errorListener;
@@ -74,6 +76,13 @@ final class VlcMediaPlayer {
                 if (released || infoListener == null) return;
                 infoListener.onInfo(this, percent >= 100 ? MEDIA_INFO_BUFFERING_END : MEDIA_INFO_BUFFERING_START, percent);
             });
+        } else if (type == MediaPlayer.Event.SeekableChanged) {
+            if (!event.getSeekable()) main.post(() -> {
+                if (!released && infoListener != null) infoListener.onInfo(this, MEDIA_INFO_NOT_SEEKABLE, 0);
+            });
+        } else if (type == MediaPlayer.Event.TimeChanged) {
+            final long time = event.getTimeChanged();
+            if (pendingSeekTime >= 0 && Math.abs(time - pendingSeekTime) < 1800) main.post(this::completeSeek);
         } else if (type == MediaPlayer.Event.Vout) {
             final int count = event.getVoutCount();
             main.post(() -> {
@@ -135,6 +144,8 @@ final class VlcMediaPlayer {
     void release() {
         if (released) return;
         released = true;
+        main.removeCallbacks(seekFallback);
+        pendingSeekTime = -1;
         try { player.stop(); } catch (Exception ignored) { }
         try { player.getVLCVout().detachViews(); } catch (Exception ignored) { }
         try { player.setEventListener(null); } catch (Exception ignored) { }
@@ -143,8 +154,16 @@ final class VlcMediaPlayer {
     }
     void seekTo(int positionMs) {
         if (released) return;
-        player.setTime(Math.max(0, positionMs));
-        if (seekListener != null) main.post(() -> { if (!released && seekListener != null) seekListener.onSeekComplete(this); });
+        pendingSeekTime = Math.max(0, positionMs);
+        main.removeCallbacks(seekFallback);
+        player.setTime(pendingSeekTime);
+        main.postDelayed(seekFallback, 3500);
+    }
+    private void completeSeek() {
+        if (pendingSeekTime < 0) return;
+        pendingSeekTime = -1;
+        main.removeCallbacks(seekFallback);
+        if (!released && seekListener != null) seekListener.onSeekComplete(this);
     }
     int getCurrentPosition() { return released ? 0 : (int)Math.max(0, player.getTime()); }
     int getDuration() { return released ? 0 : (int)Math.max(0, player.getLength()); }
