@@ -57,6 +57,13 @@ jobs:
           test -n "$selected" || { echo "No ARMv7 FFmpeg AAR containing libavformat.so was found"; exit 1; }
           cp "$selected" app/libs/FFmpegMediaPlayer-native.aar
           echo "Selected HTTPS-capable ARMv7 native archive: $(basename "$selected")"
+      - name: Install legacy NDK clang runtime dependency
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y libtinfo5
+          ldconfig -p | grep -F 'libtinfo.so.5'
       - name: Build and package OpenSSL 1.1 for ARMv7
         shell: bash
         run: |
