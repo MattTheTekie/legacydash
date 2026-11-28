@@ -70,7 +70,7 @@ jobs:
             --output "$RUNNER_TEMP/openssl/openssl-1.1.1w.tar.gz"
           tar -xzf "$RUNNER_TEMP/openssl/openssl-1.1.1w.tar.gz" -C "$RUNNER_TEMP/openssl"
           cd "$RUNNER_TEMP/openssl/openssl-1.1.1w"
-          ./Configure android-arm -D__ANDROID_API__=21 --prefix="$RUNNER_TEMP/openssl/install" shared no-tests no-docs
+          ./Configure android-arm -D__ANDROID_API__=21 --prefix="$RUNNER_TEMP/openssl/install" shared no-tests
           make -j2 SHLIB_VERSION_NUMBER=1.1 build_libs
           test -s "$RUNNER_TEMP/openssl/install/lib/libcrypto.so.1.1" || test -s "libcrypto.so.1.1"
           test -s "$RUNNER_TEMP/openssl/install/lib/libssl.so.1.1" || test -s "libssl.so.1.1"
