@@ -63,7 +63,17 @@ jobs:
           set -euo pipefail
           sdkmanager 'ndk;27.2.12479018'
           export ANDROID_NDK_ROOT="$ANDROID_HOME/ndk/27.2.12479018"
-          export PATH="$ANDROID_NDK_ROOT/toolchains/llvm/prebuilt/linux-x86_64/bin:$PATH"
+          TOOLCHAIN="$ANDROID_NDK_ROOT/toolchains/llvm/prebuilt/linux-x86_64/bin"
+          mkdir -p "$RUNNER_TEMP/openssl/legacy-toolchain"
+          cat > "$RUNNER_TEMP/openssl/legacy-toolchain/arm-linux-androideabi-gcc" <<EOF
+          #!/usr/bin/env bash
+          exec "$TOOLCHAIN/armv7a-linux-androideabi21-clang" "$@"
+          EOF
+          chmod +x "$RUNNER_TEMP/openssl/legacy-toolchain/arm-linux-androideabi-gcc"
+          ln -sf "$TOOLCHAIN/llvm-ar" "$RUNNER_TEMP/openssl/legacy-toolchain/arm-linux-androideabi-ar"
+          ln -sf "$TOOLCHAIN/llvm-ranlib" "$RUNNER_TEMP/openssl/legacy-toolchain/arm-linux-androideabi-ranlib"
+          export ANDROID_NDK="$ANDROID_NDK_ROOT"
+          export PATH="$RUNNER_TEMP/openssl/legacy-toolchain:$TOOLCHAIN:$PATH"
           mkdir -p "$RUNNER_TEMP/openssl"
           curl --fail --location --retry 3 \
             https://github.com/openssl/openssl/releases/download/OpenSSL_1_1_1w/openssl-1.1.1w.tar.gz \
