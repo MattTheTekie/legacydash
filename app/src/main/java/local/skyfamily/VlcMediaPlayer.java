@@ -35,7 +35,7 @@ final class VlcMediaPlayer {
     private boolean released;
     private int videoWidth;
     private int videoHeight;
-    private long pendingSeekTime = -1;
+    private volatile long pendingSeekTime = -1;
     private final Runnable seekFallback = () -> completeSeek();
     private OnPreparedListener preparedListener;
     private OnCompletionListener completionListener;
