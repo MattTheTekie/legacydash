@@ -52,7 +52,7 @@ final class VlcMediaPlayer {
         options.add("--no-video-title-show");
         options.add("--network-caching=2500");
         options.add("--file-caching=300");
-        options.add("--avcodec-hw=any");
+        options.add("--avcodec-hw=none");
         options.add("--no-sub-autodetect-file");
         libVLC = new LibVLC(context.getApplicationContext(), options);
         player = new MediaPlayer(libVLC);
