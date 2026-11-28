@@ -1,4 +1,10 @@
 plugins { id 'com.android.application' }
+
+// Keep legacy support artifacts out of the graph: AndroidX core contains
+// compatibility classes with the same android.support.v4 package names.
+configurations.configureEach {
+    exclude group: 'com.android.support'
+}
 android { namespace 'local.skyfamily'; compileSdk 35
  defaultConfig { applicationId 'local.skyfamily'; minSdk 17; targetSdk 28; versionCode 38; versionName '0.38.0-alpha' }
  compileOptions { sourceCompatibility JavaVersion.VERSION_1_8; targetCompatibility JavaVersion.VERSION_1_8 }
