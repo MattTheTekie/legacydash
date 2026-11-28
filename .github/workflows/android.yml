@@ -49,7 +49,17 @@ jobs:
           selected=""
           while IFS= read -r -d '' aar; do
             entries="$(unzip -Z1 "$aar")"
-            if grep -Eq '(^|/)armeabi-v7a/libssl\.so
+            if grep -Eq '(^|/)armeabi-v7a/libssl\\.so$' <<<"$entries" &&
+               grep -Eq '(^|/)armeabi-v7a/libcrypto\\.so$' <<<"$entries"; then
+              selected="$aar"
+              break
+            fi
+          done < <(find "$RUNNER_TEMP/ffmpeg-https/unpacked" -type f -name '*.aar' -print0)
+          test -n "$selected" || { echo "No HTTPS-enabled armeabi-v7a FFmpeg AAR containing libssl.so and libcrypto.so was found"; exit 1; }
+          cp "$selected" app/libs/FFmpegMediaPlayer-native-https.aar
+          echo "Selected HTTPS-enabled ARMv7 native archive: $(basename "$selected")"
+      - name: Build APK
+        run: gradle --no-daemon :app:assembleDebug
       - name: Sign APK with persistent release key
         shell: bash
         env:
