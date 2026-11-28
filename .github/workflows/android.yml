@@ -118,6 +118,40 @@ jobs:
           cp "$SSL_SO" "$GITHUB_WORKSPACE/app/src/main/jniLibs/armeabi-v7a/libssl.so"
           readelf -d "$GITHUB_WORKSPACE/app/src/main/jniLibs/armeabi-v7a/libcrypto.so" | grep -F 'SONAME' | grep -F 'libcrypto.so.1.1'
           readelf -d "$GITHUB_WORKSPACE/app/src/main/jniLibs/armeabi-v7a/libssl.so" | grep -F 'SONAME' | grep -F 'libssl.so.1.1'
+      - name: Build ARMv7 real-time FFmpeg transcoder (H.264/AAC)
+        shell: bash
+        run: |
+          set -euo pipefail
+          sdkmanager 'ndk;26.1.10909125'
+          NDK="$ANDROID_HOME/ndk/26.1.10909125"
+          BIN="$NDK/toolchains/llvm/prebuilt/linux-x86_64/bin"
+          SYSROOT="$NDK/toolchains/llvm/prebuilt/linux-x86_64/sysroot"
+          CC="$BIN/armv7a-linux-androideabi21-clang"
+          export CC AR="$BIN/llvm-ar" AS="$CC" NM="$BIN/llvm-nm" RANLIB="$BIN/llvm-ranlib" STRIP="$BIN/llvm-strip"
+          mkdir -p "$RUNNER_TEMP/transcode" app/src/main/assets
+          curl --fail --location --retry 3 https://github.com/mirror/x264/archive/refs/heads/master.tar.gz -o "$RUNNER_TEMP/transcode/x264.tar.gz"
+          tar -xzf "$RUNNER_TEMP/transcode/x264.tar.gz" -C "$RUNNER_TEMP/transcode"
+          X264_SRC="$(find "$RUNNER_TEMP/transcode" -maxdepth 1 -type d -name 'x264-*' | head -1)"
+          cd "$X264_SRC"
+          ./configure --prefix="$RUNNER_TEMP/transcode/install" --host=arm-linux --cross-prefix="$BIN/llvm-" --enable-static --disable-cli --enable-pic
+          make -j2
+          make install
+          curl --fail --location --retry 3 https://ffmpeg.org/releases/ffmpeg-6.1.1.tar.xz -o "$RUNNER_TEMP/transcode/ffmpeg.tar.xz"
+          tar -xf "$RUNNER_TEMP/transcode/ffmpeg.tar.xz" -C "$RUNNER_TEMP/transcode"
+          cd "$RUNNER_TEMP/transcode/ffmpeg-6.1.1"
+          PKG_CONFIG_PATH="$RUNNER_TEMP/transcode/install/lib/pkgconfig" ./configure \
+            --prefix="$RUNNER_TEMP/transcode/install" --target-os=android --arch=arm --cpu=armv7-a \
+            --enable-cross-compile --cc="$CC" --ar="$AR" --ranlib="$RANLIB" --strip="$STRIP" \
+            --sysroot="$SYSROOT" --enable-gpl --enable-libx264 --enable-encoder=aac \
+            --enable-protocol=file,http,https,tcp,tls,crypto --enable-network \
+            --disable-shared --enable-static --enable-pic --disable-doc --disable-debug \
+            --disable-ffplay --disable-ffprobe --disable-avdevice --disable-postproc \
+            --extra-cflags="-O2 -fPIC -I$RUNNER_TEMP/transcode/install/include" \
+            --extra-ldflags="-L$RUNNER_TEMP/transcode/install/lib" --pkg-config-flags=--static
+          make -j2
+          install -m 755 ffmpeg "$GITHUB_WORKSPACE/app/src/main/assets/ffmpeg-armv7"
+          file "$GITHUB_WORKSPACE/app/src/main/assets/ffmpeg-armv7"
+          "$GITHUB_WORKSPACE/app/src/main/assets/ffmpeg-armv7" -hide_banner -encoders 2>&1 | grep -E 'libx264| AAC'
       - name: Build APK
         run: gradle --no-daemon :app:assembleDebug
       - name: Sign APK with persistent release key
