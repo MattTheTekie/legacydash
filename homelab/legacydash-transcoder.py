@@ -46,7 +46,7 @@ class Handler(BaseHTTPRequestHandler):
         cmd = [
             FFMPEG, "-hide_banner", "-loglevel", "warning",
             "-reconnect", "1", "-reconnect_streamed", "1",
-            "-reconnect_delay_max", "5", "-i", source,
+            "-reconnect_delay_max", "5", "-hwaccel", "none", "-i", source,
             "-map", "0:v:0?", "-map", "0:a:0?",
             "-vf", "scale=w='min(854,iw)':h='min(480,ih)':force_original_aspect_ratio=decrease:force_divisible_by=2,fps=30",
             "-c:v", "libx264", "-preset", "veryfast", "-tune", "zerolatency",
