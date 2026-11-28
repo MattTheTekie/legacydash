@@ -45,6 +45,9 @@ class Handler(BaseHTTPRequestHandler):
             return
         cmd = [
             FFMPEG, "-hide_banner", "-loglevel", "warning",
+            # Emit encoder progress (out_time/speed) to the systemd journal so
+            # slow encoding can be distinguished from source/network stalls.
+            "-stats_period", "2", "-progress", "pipe:2",
             "-reconnect", "1", "-reconnect_streamed", "1",
             "-reconnect_delay_max", "5", "-hwaccel", "none",
             "-analyzeduration", "10000000", "-probesize", "10000000",
