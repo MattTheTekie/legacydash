@@ -73,7 +73,7 @@ jobs:
           tag = 'v' + version + '-' + sha[:7]
           apk = 'LegacyDash-' + version + '-' + sha[:7] + '.apk'
           shutil.copyfile(os.environ['RUNNER_TEMP'] + '/legacydash-signed.apk', apk)
-          notes = '\\n'.join([
+          notes = chr(10).join([
               'LegacyDash APK built from commit ' + sha + '.',
               '',
               'Source version: ' + version,
@@ -82,10 +82,10 @@ jobs:
               'Minimum Android/API support is declared in app/build.gradle; device compatibility is not verified by this build.',
               'Compilation success is not a gameplay, media, security or hardware test.',
               'The original v0.1.0-alpha release is left unchanged.'
-          ]) + '\\n'
+           ]) + chr(10)
           pathlib.Path('RELEASE-NOTES.txt').write_text(notes)
           with open(os.environ['GITHUB_ENV'], 'a') as env:
-              env.write('APP_VERSION=' + version + '\\nRELEASE_TAG=' + tag + '\\nAPK_FILE=' + apk + '\\n')
+              env.write('APP_VERSION=' + version + chr(10) + 'RELEASE_TAG=' + tag + chr(10) + 'APK_FILE=' + apk + chr(10))
           PY
       - name: Generate APK checksum
         shell: bash
