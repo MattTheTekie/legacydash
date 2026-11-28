@@ -25,6 +25,7 @@ final class VlcMediaPlayer {
     interface OnInfoListener { boolean onInfo(VlcMediaPlayer player, int what, int extra); }
     interface OnSeekCompleteListener { void onSeekComplete(VlcMediaPlayer player); }
     interface OnVideoSizeChangedListener { void onVideoSizeChanged(VlcMediaPlayer player, int width, int height); }
+    interface OnVideoOutputListener { void onVideoOutputChanged(VlcMediaPlayer player, boolean present); }
 
     private final LibVLC libVLC;
     private final MediaPlayer player;
@@ -58,6 +59,7 @@ final class VlcMediaPlayer {
     private OnInfoListener infoListener;
     private OnSeekCompleteListener seekListener;
     private OnVideoSizeChangedListener sizeListener;
+    private OnVideoOutputListener videoOutputListener;
 
     VlcMediaPlayer(Context context) {
         ArrayList<String> options = new ArrayList<>();
@@ -106,6 +108,7 @@ final class VlcMediaPlayer {
             final int count = event.getVoutCount();
             main.post(() -> {
                 if (released) return;
+                if (videoOutputListener != null) videoOutputListener.onVideoOutputChanged(this, count > 0);
                 if (count > 0) {
                     updateVideoTrackInfo();
                     applyVideoFit();
@@ -258,4 +261,5 @@ final class VlcMediaPlayer {
     void setOnInfoListener(OnInfoListener listener) { infoListener = listener; }
     void setOnSeekCompleteListener(OnSeekCompleteListener listener) { seekListener = listener; }
     void setOnVideoSizeChangedListener(OnVideoSizeChangedListener listener) { sizeListener = listener; }
+    void setOnVideoOutputListener(OnVideoOutputListener listener) { videoOutputListener = listener; }
 }
