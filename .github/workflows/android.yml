@@ -78,8 +78,12 @@ jobs:
           fi
           test -n "$ANDROID_NDK_ROOT" || { echo "Could not locate NDK r17c GCC toolchain"; find "$ANDROID_HOME" -maxdepth 5 -type d -name '*ndk*' -print; exit 1; }
           ANDROID_NDK_ROOT="$(realpath "$ANDROID_NDK_ROOT")"
+          # OpenSSL 1.1.1w reads ANDROID_NDK_HOME first, then ANDROID_NDK.
+          # Point both variables at the exact NDK whose GCC is on PATH;
+          # runner images may already define ANDROID_NDK_HOME for a newer NDK.
           export ANDROID_NDK_ROOT
-          unset ANDROID_NDK
+          export ANDROID_NDK_HOME="$ANDROID_NDK_ROOT"
+          export ANDROID_NDK="$ANDROID_NDK_ROOT"
           GCC_TOOLCHAIN="$(find "$ANDROID_NDK_ROOT/toolchains/arm-linux-androideabi-4.9/prebuilt" -type d -name bin -print -quit)"
           test -n "$GCC_TOOLCHAIN" || { echo "NDK GCC bin directory missing"; exit 1; }
           GCC_TOOLCHAIN="$(realpath "$GCC_TOOLCHAIN")"
