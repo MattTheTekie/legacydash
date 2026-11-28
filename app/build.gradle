@@ -8,6 +8,14 @@ configurations.configureEach {
 android { namespace 'local.skyfamily'; compileSdk 36
  defaultConfig { applicationId 'local.skyfamily'; minSdk 21; targetSdk 28; versionCode 39; versionName '0.39.0-alpha'; ndk { abiFilters 'armeabi-v7a' } }
  compileOptions { sourceCompatibility JavaVersion.VERSION_1_8; targetCompatibility JavaVersion.VERSION_1_8 }
+ packaging {
+  jniLibs {
+   // Ship only the 32-bit native libraries required by the RK312x frame.
+   excludes += ['**/arm64-v8a/**', '**/x86/**', '**/x86_64/**']
+   // VLC and PDFium both bundle the C++ runtime; keep one copy per ABI.
+   pickFirsts += ['**/libc++_shared.so']
+  }
+ }
 }
 dependencies {
  implementation 'org.videolan.android:libvlc-all:3.7.8'
