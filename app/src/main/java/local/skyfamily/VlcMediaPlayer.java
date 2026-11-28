@@ -36,6 +36,7 @@ final class VlcMediaPlayer {
     private int networkCachingMs = 1000;
     private int windowWidth;
     private int windowHeight;
+    private boolean performanceMode;
     private int videoWidth;
     private int videoHeight;
     private volatile long pendingSeekTime = -1;
@@ -64,6 +65,8 @@ final class VlcMediaPlayer {
         if (type == MediaPlayer.Event.Playing) {
             main.post(() -> {
                 if (released) return;
+                updateVideoTrackInfo();
+                applyVideoFit();
                 if (!prepared) {
                     prepared = true;
                     if (preparedListener != null) preparedListener.onPrepared(this);
@@ -90,17 +93,48 @@ final class VlcMediaPlayer {
             final int count = event.getVoutCount();
             main.post(() -> {
                 if (released) return;
-                videoWidth = count > 0 ? 1 : 0;
-                videoHeight = count > 0 ? 1 : 0;
                 if (count > 0) {
-                    // Re-apply VLC's native aspect-ratio fit after the video output exists.
-                    player.setAspectRatio(null);
-                    player.setScale(0f);
+                    updateVideoTrackInfo();
+                    applyVideoFit();
+                } else {
+                    videoWidth = videoHeight = 0;
+                    if (sizeListener != null) sizeListener.onVideoSizeChanged(this, 0, 0);
                 }
-                if (count > 0 && sizeListener != null) sizeListener.onVideoSizeChanged(this, videoWidth, videoHeight);
             });
         }
     }
+
+    private void updateVideoTrackInfo() {
+        try {
+            Media.VideoTrack track = player.getCurrentVideoTrack();
+            if (track == null || track.width <= 0 || track.height <= 0) return;
+            int width = track.width;
+            int height = track.height;
+            if (track.orientation == Media.VideoTrack.Orientation.LeftBottom
+                    || track.orientation == Media.VideoTrack.Orientation.RightTop) {
+                int swap = width;
+                width = height;
+                height = swap;
+            }
+            if (track.sarNum > 0 && track.sarDen > 0 && track.sarNum != track.sarDen) {
+                width = Math.max(1, Math.round(width * (float) track.sarNum / track.sarDen));
+            }
+            if (width != videoWidth || height != videoHeight) {
+                videoWidth = width;
+                videoHeight = height;
+                if (sizeListener != null) sizeListener.onVideoSizeChanged(this, width, height);
+            }
+        } catch (Exception ignored) { }
+    }
+
+    private void applyVideoFit() {
+        try {
+            player.setAspectRatio(null);
+            player.setScale(0f);
+        } catch (Exception ignored) { }
+    }
+
+    void setPerformanceMode(boolean enabled) { performanceMode = enabled; }
 
     void setSurface(Surface surface) {
         IVLCVout out = player.getVLCVout();
@@ -151,6 +185,14 @@ final class VlcMediaPlayer {
         currentMedia = new Media(libVLC, Uri.parse(source));
         currentMedia.addOption(":network-caching=" + networkCachingMs);
         currentMedia.addOption(":http-reconnect");
+        if (performanceMode) {
+            // Favor keeping motion current on low-power ARM receivers over perfect decoding of every frame.
+            currentMedia.addOption(":avcodec-skiploopfilter=4");
+            currentMedia.addOption(":avcodec-skip-frame=2");
+            currentMedia.addOption(":avcodec-fast");
+            currentMedia.addOption(":drop-late-frames");
+            currentMedia.addOption(":skip-frames");
+        }
         player.setMedia(currentMedia);
         currentMedia.release();
         currentMedia = null;
