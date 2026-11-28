@@ -79,7 +79,7 @@ jobs:
           sha256sum "$APK_FILE" > "$APK_FILE.sha256"
       - uses: actions/upload-artifact@v4
         with:
-          name: SkyFamily-${{ env.RELEASE_TAG }}
+          name: LegacyDash-${{ env.RELEASE_TAG }}
           path: |
             ${{ env.APK_FILE }}
             ${{ env.APK_FILE }}.sha256
@@ -93,5 +93,5 @@ jobs:
           if gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
             gh release upload "$RELEASE_TAG" "$APK_FILE" "$APK_FILE.sha256" --clobber
           else
-            gh release create "$RELEASE_TAG" "$APK_FILE" "$APK_FILE.sha256" --target "$GITHUB_SHA" --prerelease --title "Sky Family $APP_VERSION ($GITHUB_SHA)" --notes-file RELEASE-NOTES.txt
+            gh release create "$RELEASE_TAG" "$APK_FILE" "$APK_FILE.sha256" --target "$GITHUB_SHA" --prerelease --title "LegacyDash $APP_VERSION ($GITHUB_SHA)" --notes-file RELEASE-NOTES.txt
           fi
