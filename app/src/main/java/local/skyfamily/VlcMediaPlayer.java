@@ -33,7 +33,8 @@ final class VlcMediaPlayer {
     private String source;
     private boolean prepared;
     private boolean released;
-    private int networkCachingMs = 1000;\n    private boolean preferHardwareDecoder;
+    private int networkCachingMs = 1000;
+    private boolean preferHardwareDecoder;
     private int windowWidth;
     private int windowHeight;
     private int videoWidth;
@@ -185,7 +186,8 @@ final class VlcMediaPlayer {
         windowHeight = height;
     }
 
-    void setNetworkCaching(int milliseconds) { networkCachingMs = Math.max(1000, Math.min(5000, milliseconds)); }\n    void setPreferHardwareDecoder(boolean enabled) { preferHardwareDecoder = enabled; }
+    void setNetworkCaching(int milliseconds) { networkCachingMs = Math.max(1000, Math.min(5000, milliseconds)); }
+    void setPreferHardwareDecoder(boolean enabled) { preferHardwareDecoder = enabled; }
 
     void setWakeMode(Context context, int mode) { }
     void setScreenOnWhilePlaying(boolean enabled) { }
@@ -200,7 +202,8 @@ final class VlcMediaPlayer {
         videoWidth = videoHeight = 0;
         currentMedia = new Media(libVLC, Uri.parse(source));
         currentMedia.addOption(":network-caching=" + networkCachingMs);
-        currentMedia.addOption(":http-reconnect");\n        currentMedia.addOption(preferHardwareDecoder ? ":avcodec-hw=any" : ":avcodec-hw=none");
+        currentMedia.addOption(":http-reconnect");
+        currentMedia.addOption(preferHardwareDecoder ? ":avcodec-hw=any" : ":avcodec-hw=none");
         player.setMedia(currentMedia);
         currentMedia.release();
         currentMedia = null;
