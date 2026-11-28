@@ -9,6 +9,7 @@ import android.view.SurfaceHolder;
 import org.videolan.libvlc.LibVLC;
 import org.videolan.libvlc.Media;
 import org.videolan.libvlc.MediaPlayer;
+import org.videolan.libvlc.IVLCVout;
 import java.util.ArrayList;
 import java.util.Map;
 
@@ -86,7 +87,7 @@ final class VlcMediaPlayer {
 
     void setSurface(Surface surface) {
         if (surface == null || !surface.isValid()) return;
-        MediaPlayer.VLCVout out = player.getVLCVout();
+        IVLCVout out = player.getVLCVout();
         if (out.areViewsAttached()) out.detachViews();
         out.setVideoSurface(surface, null);
         out.attachViews();
@@ -150,7 +151,7 @@ final class VlcMediaPlayer {
     int getVideoWidth() { return videoWidth; }
     int getVideoHeight() { return videoHeight; }
     boolean isPlaying() { return !released && player.isPlaying(); }
-    void setVolume(float left, float right) { if (!released) player.setVolume(Math.max(0, Math.min(100, Math.round((left + right) * 50f))); }
+    void setVolume(float left, float right) { if (!released) player.setVolume(Math.max(0, Math.min(100, Math.round((left + right) * 50f)))); }
 
     void setOnPreparedListener(OnPreparedListener listener) { preparedListener = listener; }
     void setOnCompletionListener(OnCompletionListener listener) { completionListener = listener; }
