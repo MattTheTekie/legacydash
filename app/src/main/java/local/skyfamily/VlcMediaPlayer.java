@@ -43,10 +43,10 @@ final class VlcMediaPlayer {
     private int trackProbeCount;
     private final Runnable trackProbe = new Runnable() {
         @Override public void run() {
-            if (released || !player.isPlaying()) return;
+            if (released) return;
             updateVideoTrackInfo();
             applyVideoFit();
-            if ((videoWidth <= 0 || videoHeight <= 0) && trackProbeCount++ < 40) {
+            if ((videoWidth <= 0 || videoHeight <= 0) && trackProbeCount++ < 60) {
                 main.postDelayed(this, 250);
             }
         }
@@ -63,7 +63,7 @@ final class VlcMediaPlayer {
         options.add("--no-video-title-show");
         options.add("--network-caching=2500");
         options.add("--file-caching=300");
-        options.add("--avcodec-hw=any");
+        options.add("--avcodec-hw=none");
         options.add("--no-sub-autodetect-file");
         libVLC = new LibVLC(context.getApplicationContext(), options);
         player = new MediaPlayer(libVLC);
@@ -123,10 +123,13 @@ final class VlcMediaPlayer {
             if (track == null || track.width <= 0 || track.height <= 0) return;
             int width = track.width;
             int height = track.height;
-            if (track.orientation == Media.VideoTrack.Orientation.LeftTop
+            // Phone videos are often stored landscape-sized with a 90/270 degree
+            // display transform. LibVLC exposes that transform as Left*/Right*.
+            boolean quarterTurn = track.orientation == Media.VideoTrack.Orientation.LeftTop
                     || track.orientation == Media.VideoTrack.Orientation.LeftBottom
                     || track.orientation == Media.VideoTrack.Orientation.RightTop
-                    || track.orientation == Media.VideoTrack.Orientation.RightBottom) {
+                    || track.orientation == Media.VideoTrack.Orientation.RightBottom;
+            if (quarterTurn) {
                 int swap = width;
                 width = height;
                 height = swap;
