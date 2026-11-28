@@ -33,7 +33,9 @@ final class VlcMediaPlayer {
     private String source;
     private boolean prepared;
     private boolean released;
-    private int networkCachingMs = 1200;
+    private int networkCachingMs = 1000;
+    private int windowWidth;
+    private int windowHeight;
     private int videoWidth;
     private int videoHeight;
     private volatile long pendingSeekTime = -1;
@@ -48,7 +50,7 @@ final class VlcMediaPlayer {
     VlcMediaPlayer(Context context) {
         ArrayList<String> options = new ArrayList<>();
         options.add("--no-video-title-show");
-        options.add("--network-caching=1200");
+        options.add("--network-caching=1000");
         options.add("--file-caching=300");
         options.add("--avcodec-hw=any");
         options.add("--no-sub-autodetect-file");
@@ -98,6 +100,7 @@ final class VlcMediaPlayer {
     void setSurface(Surface surface) {
         IVLCVout out = player.getVLCVout();
         if (out.areViewsAttached()) out.detachViews();
+        windowWidth = windowHeight = 0;
         if (surface == null || !surface.isValid()) return;
         out.setVideoSurface(surface, null);
         out.attachViews();
@@ -108,6 +111,7 @@ final class VlcMediaPlayer {
     void setDisplay(SurfaceHolder holder) {
         IVLCVout out = player.getVLCVout();
         if (out.areViewsAttached()) out.detachViews();
+        windowWidth = windowHeight = 0;
         if (holder == null || !holder.getSurface().isValid()) return;
         out.setVideoSurface(holder.getSurface(), holder);
         out.attachViews();
@@ -116,10 +120,14 @@ final class VlcMediaPlayer {
     }
 
     void setWindowSize(int width, int height) {
-        if (!released && width > 0 && height > 0) player.getVLCVout().setWindowSize(width, height);
+        if (released || width <= 0 || height <= 0) return;
+        if (width == windowWidth && height == windowHeight) return;
+        player.getVLCVout().setWindowSize(width, height);
+        windowWidth = width;
+        windowHeight = height;
     }
 
-    void setNetworkCaching(int milliseconds) { networkCachingMs = Math.max(1200, Math.min(10000, milliseconds)); }
+    void setNetworkCaching(int milliseconds) { networkCachingMs = Math.max(1000, Math.min(5000, milliseconds)); }
 
     void setWakeMode(Context context, int mode) { }
     void setScreenOnWhilePlaying(boolean enabled) { }
