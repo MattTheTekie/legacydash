@@ -92,6 +92,11 @@ final class VlcMediaPlayer {
                 if (released) return;
                 videoWidth = count > 0 ? 1 : 0;
                 videoHeight = count > 0 ? 1 : 0;
+                if (count > 0) {
+                    // Re-apply VLC's native aspect-ratio fit after the video output exists.
+                    player.setAspectRatio(null);
+                    player.setScale(0f);
+                }
                 if (count > 0 && sizeListener != null) sizeListener.onVideoSizeChanged(this, videoWidth, videoHeight);
             });
         }
