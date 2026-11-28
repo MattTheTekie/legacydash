@@ -201,13 +201,6 @@ final class VlcMediaPlayer {
         currentMedia = new Media(libVLC, Uri.parse(source));
         currentMedia.addOption(":network-caching=" + networkCachingMs);
         currentMedia.addOption(":http-reconnect");
-        // Live camera feeds (commonly RTSP/H.264) need the device's hardware
-        // decoder on this low-power RK312x board. Keep file playback on the
-        // stable software path used by the gallery.
-        String lowerSource = source.toLowerCase(java.util.Locale.US);
-        if (lowerSource.startsWith("rtsp://") || lowerSource.startsWith("rtsps://")) {
-            currentMedia.addOption(":avcodec-hw=any");
-        }
         player.setMedia(currentMedia);
         currentMedia.release();
         currentMedia = null;
