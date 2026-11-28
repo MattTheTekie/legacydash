@@ -64,7 +64,7 @@ final class VlcMediaPlayer {
     VlcMediaPlayer(Context context) {
         ArrayList<String> options = new ArrayList<>();
         options.add("--no-video-title-show");
-        options.add("--network-caching=2500");
+        options.add("--network-caching=5000");
         options.add("--file-caching=300");
         options.add("--no-sub-autodetect-file");
         libVLC = new LibVLC(context.getApplicationContext(), options);
@@ -188,7 +188,7 @@ final class VlcMediaPlayer {
         windowHeight = height;
     }
 
-    void setNetworkCaching(int milliseconds) { networkCachingMs = Math.max(1000, Math.min(5000, milliseconds)); }
+    void setNetworkCaching(int milliseconds) { networkCachingMs = Math.max(1000, Math.min(8000, milliseconds)); }
     void setPreferHardwareDecoder(boolean enabled) { preferHardwareDecoder = enabled; }
 
     void setWakeMode(Context context, int mode) { }
