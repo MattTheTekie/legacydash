@@ -33,6 +33,7 @@ final class VlcMediaPlayer {
     private String source;
     private boolean prepared;
     private boolean released;
+    private int networkCachingMs = 1200;
     private int videoWidth;
     private int videoHeight;
     private volatile long pendingSeekTime = -1;
@@ -118,6 +119,8 @@ final class VlcMediaPlayer {
         if (!released && width > 0 && height > 0) player.getVLCVout().setWindowSize(width, height);
     }
 
+    void setNetworkCaching(int milliseconds) { networkCachingMs = Math.max(1200, Math.min(10000, milliseconds)); }
+
     void setWakeMode(Context context, int mode) { }
     void setScreenOnWhilePlaying(boolean enabled) { }
 
@@ -130,7 +133,7 @@ final class VlcMediaPlayer {
         prepared = false;
         videoWidth = videoHeight = 0;
         currentMedia = new Media(libVLC, Uri.parse(source));
-        currentMedia.addOption(":network-caching=1200");
+        currentMedia.addOption(":network-caching=" + networkCachingMs);
         currentMedia.addOption(":http-reconnect");
         player.setMedia(currentMedia);
         currentMedia.release();
