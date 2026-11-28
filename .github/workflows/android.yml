@@ -77,12 +77,17 @@ jobs:
             ANDROID_NDK_ROOT="$(find "$ANDROID_HOME" -type d -path '*/toolchains/arm-linux-androideabi-4.9/prebuilt/linux-x86_64/bin' -print -quit | sed 's#/toolchains/arm-linux-androideabi-4.9/prebuilt/linux-x86_64/bin$##')"
           fi
           test -n "$ANDROID_NDK_ROOT" || { echo "Could not locate NDK r17c GCC toolchain"; find "$ANDROID_HOME" -maxdepth 5 -type d -name '*ndk*' -print; exit 1; }
-          export ANDROID_NDK_ROOT ANDROID_NDK="$ANDROID_NDK_ROOT"
+          ANDROID_NDK_ROOT="$(realpath "$ANDROID_NDK_ROOT")"
+          export ANDROID_NDK_ROOT
+          unset ANDROID_NDK
           GCC_TOOLCHAIN="$(find "$ANDROID_NDK_ROOT/toolchains/arm-linux-androideabi-4.9/prebuilt" -type d -name bin -print -quit)"
           test -n "$GCC_TOOLCHAIN" || { echo "NDK GCC bin directory missing"; exit 1; }
+          GCC_TOOLCHAIN="$(realpath "$GCC_TOOLCHAIN")"
           GCC="$GCC_TOOLCHAIN/arm-linux-androideabi-gcc"
           test -x "$GCC" || { echo "NDK GCC executable missing: $GCC"; ls -la "$GCC_TOOLCHAIN"; exit 1; }
           export PATH="$GCC_TOOLCHAIN:$PATH"
+          echo "Canonical NDK: $ANDROID_NDK_ROOT"
+          echo "Canonical GCC: $GCC"
           command -v arm-linux-androideabi-gcc
           arm-linux-androideabi-gcc --version
           mkdir -p "$RUNNER_TEMP/openssl"
