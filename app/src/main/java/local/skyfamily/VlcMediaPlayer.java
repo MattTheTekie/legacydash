@@ -86,17 +86,17 @@ final class VlcMediaPlayer {
     }
 
     void setSurface(Surface surface) {
-        if (surface == null || !surface.isValid()) return;
         IVLCVout out = player.getVLCVout();
         if (out.areViewsAttached()) out.detachViews();
+        if (surface == null || !surface.isValid()) return;
         out.setVideoSurface(surface, null);
         out.attachViews();
     }
 
     void setDisplay(SurfaceHolder holder) {
-        if (holder == null || !holder.getSurface().isValid()) return;
         IVLCVout out = player.getVLCVout();
         if (out.areViewsAttached()) out.detachViews();
+        if (holder == null || !holder.getSurface().isValid()) return;
         out.setVideoSurface(holder.getSurface(), holder);
         out.attachViews();
     }
