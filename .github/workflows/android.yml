@@ -67,7 +67,7 @@ jobs:
           mkdir -p "$RUNNER_TEMP/openssl/legacy-toolchain"
           cat > "$RUNNER_TEMP/openssl/legacy-toolchain/arm-linux-androideabi-gcc" <<EOF
           #!/usr/bin/env bash
-          exec "$TOOLCHAIN/armv7a-linux-androideabi21-clang" "$@"
+          exec "$TOOLCHAIN/armv7a-linux-androideabi21-clang" "\$@"
           EOF
           chmod +x "$RUNNER_TEMP/openssl/legacy-toolchain/arm-linux-androideabi-gcc"
           ln -sf "$TOOLCHAIN/llvm-ar" "$RUNNER_TEMP/openssl/legacy-toolchain/arm-linux-androideabi-ar"
