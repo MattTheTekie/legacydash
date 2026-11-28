@@ -52,7 +52,7 @@ class Handler(BaseHTTPRequestHandler):
             # A cast is a video request: fail instead of silently returning
             # an audio-only MPEG-TS stream that the frame displays as music.
             "-map", "0:v:0", "-map", "0:a:0?",
-            "-vf", "scale=w='min(854,iw)':h='min(480,ih)':force_original_aspect_ratio=decrease:force_divisible_by=2,fps=30",
+            "-vf", "scale=w='min(854,iw)':h='min(854,ih)':force_original_aspect_ratio=decrease:force_divisible_by=2,fps=30",
             "-c:v", "libx264", "-preset", "veryfast", "-tune", "zerolatency",
             "-pix_fmt", "yuv420p", "-profile:v", "baseline", "-level:v", "3.1",
             "-b:v", "1200k", "-maxrate", "1500k", "-bufsize", "2400k",
