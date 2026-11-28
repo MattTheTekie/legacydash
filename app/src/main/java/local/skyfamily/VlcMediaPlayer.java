@@ -128,6 +128,9 @@ final class VlcMediaPlayer {
         if (released || width <= 0 || height <= 0) return;
         if (width == windowWidth && height == windowHeight) return;
         player.getVLCVout().setWindowSize(width, height);
+        // Keep VLC in fit mode: preserve the video's display aspect ratio and letterbox.
+        player.setAspectRatio(null);
+        player.setScale(0f);
         windowWidth = width;
         windowHeight = height;
     }
