@@ -37,27 +37,99 @@ jobs:
           mkdir -p "$RUNNER_TEMP/legacydash-signing"
           printf '%s' "$RELEASE_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/legacydash-signing/release.jks"
           test -s "$RUNNER_TEMP/legacydash-signing/release.jks"
-      - name: Install HTTPS-enabled ARMv7 FFmpeg native library
+      - name: Install ARMv7 FFmpeg native library (local-file playback)
         shell: bash
         run: |
           set -euo pipefail
-          mkdir -p app/libs "$RUNNER_TEMP/ffmpeg-https"
+          mkdir -p app/libs "$RUNNER_TEMP/ffmpeg"
           curl --fail --location --retry 3 \
-            https://github.com/wseemann/FFmpegMediaPlayer/releases/download/v1.0.3/prebuilt-aars-with-https.zip \
-            --output "$RUNNER_TEMP/ffmpeg-https/prebuilt-aars.zip"
-          unzip -q "$RUNNER_TEMP/ffmpeg-https/prebuilt-aars.zip" -d "$RUNNER_TEMP/ffmpeg-https/unpacked"
+            https://github.com/wseemann/FFmpegMediaPlayer/releases/download/v1.0.4/prebuilt-aars.zip \
+            --output "$RUNNER_TEMP/ffmpeg/prebuilt-aars.zip"
+          unzip -q "$RUNNER_TEMP/ffmpeg/prebuilt-aars.zip" -d "$RUNNER_TEMP/ffmpeg/unpacked"
           selected=""
           while IFS= read -r -d '' aar; do
             entries="$(unzip -Z1 "$aar")"
-            if grep -Eq '(^|/)armeabi-v7a/libssl\.so$' <<<"$entries" &&
-               grep -Eq '(^|/)armeabi-v7a/libcrypto\.so$' <<<"$entries"; then
+            if grep -Eq '(^|/)armeabi-v7a/libavformat\.so      - name: Build APK
+        run: gradle --no-daemon :app:assembleDebug
+      - name: Sign APK with persistent release key
+        shell: bash
+        env:
+          RELEASE_STORE_PASSWORD: ${{ secrets.RELEASE_STORE_PASSWORD }}
+          RELEASE_KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS }}
+        run: |
+          set -euo pipefail
+          test -n "$RELEASE_STORE_PASSWORD" || { echo "Missing RELEASE_STORE_PASSWORD"; exit 1; }
+          test -n "$RELEASE_KEY_ALIAS" || { echo "Missing RELEASE_KEY_ALIAS"; exit 1; }
+          BUILD_TOOLS="$ANDROID_HOME/build-tools/35.0.0"
+          INPUT="app/build/outputs/apk/debug/app-debug.apk"
+          "$BUILD_TOOLS/zipalign" -f -p 4 "$INPUT" "$RUNNER_TEMP/legacydash-aligned.apk"
+          "$BUILD_TOOLS/apksigner" sign \
+            --ks "$RUNNER_TEMP/legacydash-signing/release.jks" \
+            --ks-key-alias "$RELEASE_KEY_ALIAS" \
+            --ks-pass env:RELEASE_STORE_PASSWORD \
+            --key-pass env:RELEASE_STORE_PASSWORD \
+            --out "$RUNNER_TEMP/legacydash-signed.apk" \
+            "$RUNNER_TEMP/legacydash-aligned.apk"
+          "$BUILD_TOOLS/apksigner" verify --verbose "$RUNNER_TEMP/legacydash-signed.apk"
+      - name: Prepare versioned APK and release notes
+        shell: bash
+        run: |
+          set -euo pipefail
+          python - <<'PY'
+          import os, pathlib, shutil
+          text = pathlib.Path('app/build.gradle').read_text()
+          version = text.split("versionName '", 1)[1].split("'", 1)[0]
+          if not version or any(not (c.isascii() and (c.isalnum() or c in '._-')) for c in version):
+              raise ValueError('Unsafe or missing app version')
+          sha = os.environ['GITHUB_SHA']
+          tag = 'v' + version + '-' + sha[:7]
+          apk = 'LegacyDash-' + version + '-' + sha[:7] + '.apk'
+          shutil.copyfile(os.environ['RUNNER_TEMP'] + '/legacydash-signed.apk', apk)
+          notes = chr(10).join([
+              'LegacyDash APK built from commit ' + sha + '.',
+              '',
+              'Source version: ' + version,
+              'APK is signed with the repository persistent release key.',
+              'Existing installations signed with a different certificate must be uninstalled before this build can be installed. Back up app data first.',
+              'Minimum Android/API support is declared in app/build.gradle; device compatibility is not verified by this build.',
+              'Compilation success is not a gameplay, media, security or hardware test.',
+              'The original v0.1.0-alpha release is left unchanged.'
+           ]) + chr(10)
+          pathlib.Path('RELEASE-NOTES.txt').write_text(notes)
+          with open(os.environ['GITHUB_ENV'], 'a') as env:
+              env.write('APP_VERSION=' + version + chr(10) + 'RELEASE_TAG=' + tag + chr(10) + 'APK_FILE=' + apk + chr(10))
+          PY
+      - name: Generate APK checksum
+        shell: bash
+        run: |
+          set -euo pipefail
+          sha256sum "$APK_FILE" > "$APK_FILE.sha256"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: LegacyDash-${{ env.RELEASE_TAG }}
+          path: |
+            ${{ env.APK_FILE }}
+            ${{ env.APK_FILE }}.sha256
+          if-no-files-found: error
+      - name: Publish commit-labelled prerelease
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
+            gh release upload "$RELEASE_TAG" "$APK_FILE" "$APK_FILE.sha256" --clobber
+          else
+            gh release create "$RELEASE_TAG" "$APK_FILE" "$APK_FILE.sha256" --target "$GITHUB_SHA" --prerelease --title "LegacyDash $APP_VERSION ($GITHUB_SHA)" --notes-file RELEASE-NOTES.txt
+          fi
+ <<<"$entries"; then
               selected="$aar"
               break
             fi
-          done < <(find "$RUNNER_TEMP/ffmpeg-https/unpacked" -type f -name '*.aar' -print0)
-          test -n "$selected" || { echo "No HTTPS-enabled armeabi-v7a FFmpeg AAR containing libssl.so and libcrypto.so was found"; exit 1; }
-          cp "$selected" app/libs/FFmpegMediaPlayer-native-https.aar
-          echo "Selected HTTPS-enabled ARMv7 native archive: $(basename "$selected")"
+          done < <(find "$RUNNER_TEMP/ffmpeg/unpacked" -type f -name '*.aar' -print0)
+          test -n "$selected" || { echo "No ARMv7 FFmpeg AAR containing libavformat.so was found"; exit 1; }
+          cp "$selected" app/libs/FFmpegMediaPlayer-native.aar
+          echo "Selected non-HTTPS ARMv7 native archive for locally cached MP4 playback: $(basename "$selected")"
       - name: Build APK
         run: gradle --no-daemon :app:assembleDebug
       - name: Sign APK with persistent release key
