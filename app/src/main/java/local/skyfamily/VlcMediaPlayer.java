@@ -1,0 +1,161 @@
+package local.skyfamily;
+
+import android.content.Context;
+import android.net.Uri;
+import android.os.Handler;
+import android.os.Looper;
+import android.view.Surface;
+import android.view.SurfaceHolder;
+import org.videolan.libvlc.LibVLC;
+import org.videolan.libvlc.Media;
+import org.videolan.libvlc.MediaPlayer;
+import java.util.ArrayList;
+import java.util.Map;
+
+/** Small MediaPlayer-compatible adapter backed by the official VideoLAN LibVLC engine. */
+final class VlcMediaPlayer {
+    static final int MEDIA_INFO_BUFFERING_START = 701;
+    static final int MEDIA_INFO_BUFFERING_END = 702;
+    static final int MEDIA_INFO_NOT_SEEKABLE = 801;
+
+    interface OnPreparedListener { void onPrepared(VlcMediaPlayer player); }
+    interface OnCompletionListener { void onCompletion(VlcMediaPlayer player); }
+    interface OnErrorListener { boolean onError(VlcMediaPlayer player, int what, int extra); }
+    interface OnInfoListener { boolean onInfo(VlcMediaPlayer player, int what, int extra); }
+    interface OnSeekCompleteListener { void onSeekComplete(VlcMediaPlayer player); }
+    interface OnVideoSizeChangedListener { void onVideoSizeChanged(VlcMediaPlayer player, int width, int height); }
+
+    private final LibVLC libVLC;
+    private final MediaPlayer player;
+    private final Handler main = new Handler(Looper.getMainLooper());
+    private Media currentMedia;
+    private String source;
+    private boolean prepared;
+    private boolean released;
+    private int videoWidth;
+    private int videoHeight;
+    private OnPreparedListener preparedListener;
+    private OnCompletionListener completionListener;
+    private OnErrorListener errorListener;
+    private OnInfoListener infoListener;
+    private OnSeekCompleteListener seekListener;
+    private OnVideoSizeChangedListener sizeListener;
+
+    VlcMediaPlayer(Context context) {
+        ArrayList<String> options = new ArrayList<>();
+        options.add("--no-video-title-show");
+        options.add("--network-caching=1200");
+        options.add("--file-caching=300");
+        options.add("--avcodec-hw=any");
+        options.add("--no-sub-autodetect-file");
+        libVLC = new LibVLC(context.getApplicationContext(), options);
+        player = new MediaPlayer(libVLC);
+        player.setEventListener(this::onVlcEvent);
+    }
+
+    private void onVlcEvent(MediaPlayer.Event event) {
+        final int type = event.type;
+        if (type == MediaPlayer.Event.Playing) {
+            main.post(() -> {
+                if (released) return;
+                if (!prepared) {
+                    prepared = true;
+                    if (preparedListener != null) preparedListener.onPrepared(this);
+                }
+            });
+        } else if (type == MediaPlayer.Event.EndReached) {
+            main.post(() -> { if (!released && completionListener != null) completionListener.onCompletion(this); });
+        } else if (type == MediaPlayer.Event.EncounteredError) {
+            main.post(() -> { if (!released && errorListener != null) errorListener.onError(this, 1, -1010); });
+        } else if (type == MediaPlayer.Event.Buffering) {
+            final int percent = Math.round(event.getBuffering());
+            main.post(() -> {
+                if (released || infoListener == null) return;
+                infoListener.onInfo(this, percent >= 100 ? MEDIA_INFO_BUFFERING_END : MEDIA_INFO_BUFFERING_START, percent);
+            });
+        } else if (type == MediaPlayer.Event.Vout) {
+            final int count = event.getVout();
+            main.post(() -> {
+                if (released) return;
+                videoWidth = count > 0 ? 1 : 0;
+                videoHeight = count > 0 ? 1 : 0;
+                if (count > 0 && sizeListener != null) sizeListener.onVideoSizeChanged(this, videoWidth, videoHeight);
+            });
+        }
+    }
+
+    void setSurface(Surface surface) {
+        if (surface == null || !surface.isValid()) return;
+        MediaPlayer.VLCVout out = player.getVLCVout();
+        if (out.areViewsAttached()) out.detachViews();
+        out.setVideoSurface(surface, null);
+        out.attachViews();
+    }
+
+    void setDisplay(SurfaceHolder holder) {
+        if (holder == null || !holder.getSurface().isValid()) return;
+        MediaPlayer.VLCVout out = player.getVLCVout();
+        if (out.areViewsAttached()) out.detachViews();
+        out.setVideoSurface(holder.getSurface(), holder);
+        out.attachViews();
+    }
+
+    void setWakeMode(Context context, int mode) { }
+    void setScreenOnWhilePlaying(boolean enabled) { }
+
+    void setDataSource(String value) { source = value; }
+    void setDataSource(String value, Map<String, String> headers) { source = value; }
+
+    void prepareAsync() {
+        if (released) throw new IllegalStateException("VLC player released");
+        if (source == null || source.length() == 0) throw new IllegalStateException("No media source");
+        prepared = false;
+        videoWidth = videoHeight = 0;
+        currentMedia = new Media(libVLC, Uri.parse(source));
+        currentMedia.addOption(":network-caching=1200");
+        currentMedia.addOption(":http-reconnect");
+        player.setMedia(currentMedia);
+        currentMedia.release();
+        currentMedia = null;
+        player.play();
+    }
+
+    void start() { if (!released) player.play(); }
+    void pause() { if (!released) player.pause(); }
+    void stop() { if (!released) player.stop(); }
+    void reset() {
+        if (!released) {
+            player.stop();
+            prepared = false;
+            source = null;
+            videoWidth = videoHeight = 0;
+        }
+    }
+    void release() {
+        if (released) return;
+        released = true;
+        try { player.stop(); } catch (Exception ignored) { }
+        try { player.getVLCVout().detachViews(); } catch (Exception ignored) { }
+        try { player.setEventListener(null); } catch (Exception ignored) { }
+        try { player.release(); } catch (Exception ignored) { }
+        try { libVLC.release(); } catch (Exception ignored) { }
+    }
+    void seekTo(int positionMs) {
+        if (released) return;
+        player.setTime(Math.max(0, positionMs));
+        if (seekListener != null) main.post(() -> { if (!released && seekListener != null) seekListener.onSeekComplete(this); });
+    }
+    int getCurrentPosition() { return released ? 0 : (int)Math.max(0, player.getTime()); }
+    int getDuration() { return released ? 0 : (int)Math.max(0, player.getLength()); }
+    int getVideoWidth() { return videoWidth; }
+    int getVideoHeight() { return videoHeight; }
+    boolean isPlaying() { return !released && player.isPlaying(); }
+    void setVolume(float left, float right) { if (!released) player.setVolume(Math.max(0, Math.min(100, Math.round((left + right) * 50f))); }
+
+    void setOnPreparedListener(OnPreparedListener listener) { preparedListener = listener; }
+    void setOnCompletionListener(OnCompletionListener listener) { completionListener = listener; }
+    void setOnErrorListener(OnErrorListener listener) { errorListener = listener; }
+    void setOnInfoListener(OnInfoListener listener) { infoListener = listener; }
+    void setOnSeekCompleteListener(OnSeekCompleteListener listener) { seekListener = listener; }
+    void setOnVideoSizeChangedListener(OnVideoSizeChangedListener listener) { sizeListener = listener; }
+}
