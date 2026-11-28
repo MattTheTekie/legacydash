@@ -62,11 +62,29 @@ jobs:
         run: |
           set -euo pipefail
           sdkmanager 'ndk;17.2.4988734'
-          export ANDROID_NDK_ROOT="$ANDROID_HOME/ndk/17.2.4988734"
-          export ANDROID_NDK="$ANDROID_NDK_ROOT"
-          GCC_TOOLCHAIN="$ANDROID_NDK_ROOT/toolchains/arm-linux-androideabi-4.9/prebuilt/linux-x86_64/bin"
-          test -x "$GCC_TOOLCHAIN/arm-linux-androideabi-gcc"
+          NDK_CANDIDATES=(
+            "$ANDROID_HOME/ndk/17.2.4988734"
+            "$ANDROID_HOME/android-ndk-r17c"
+          )
+          ANDROID_NDK_ROOT=""
+          for candidate in "${NDK_CANDIDATES[@]}"; do
+            if [ -d "$candidate/toolchains/arm-linux-androideabi-4.9/prebuilt" ]; then
+              ANDROID_NDK_ROOT="$candidate"
+              break
+            fi
+          done
+          if [ -z "$ANDROID_NDK_ROOT" ]; then
+            ANDROID_NDK_ROOT="$(find "$ANDROID_HOME" -type d -path '*/toolchains/arm-linux-androideabi-4.9/prebuilt/linux-x86_64/bin' -print -quit | sed 's#/toolchains/arm-linux-androideabi-4.9/prebuilt/linux-x86_64/bin$##')"
+          fi
+          test -n "$ANDROID_NDK_ROOT" || { echo "Could not locate NDK r17c GCC toolchain"; find "$ANDROID_HOME" -maxdepth 5 -type d -name '*ndk*' -print; exit 1; }
+          export ANDROID_NDK_ROOT ANDROID_NDK="$ANDROID_NDK_ROOT"
+          GCC_TOOLCHAIN="$(find "$ANDROID_NDK_ROOT/toolchains/arm-linux-androideabi-4.9/prebuilt" -type d -name bin -print -quit)"
+          test -n "$GCC_TOOLCHAIN" || { echo "NDK GCC bin directory missing"; exit 1; }
+          GCC="$GCC_TOOLCHAIN/arm-linux-androideabi-gcc"
+          test -x "$GCC" || { echo "NDK GCC executable missing: $GCC"; ls -la "$GCC_TOOLCHAIN"; exit 1; }
           export PATH="$GCC_TOOLCHAIN:$PATH"
+          command -v arm-linux-androideabi-gcc
+          arm-linux-androideabi-gcc --version
           mkdir -p "$RUNNER_TEMP/openssl"
           curl --fail --location --retry 3 \
             https://github.com/openssl/openssl/releases/download/OpenSSL_1_1_1w/openssl-1.1.1w.tar.gz \
@@ -75,11 +93,12 @@ jobs:
           cd "$RUNNER_TEMP/openssl/openssl-1.1.1w"
           ./Configure android-arm -D__ANDROID_API__=21 --prefix="$RUNNER_TEMP/openssl/install" shared no-tests
           make -j2 SHLIB_VERSION_NUMBER=1.1 build_libs
-          test -s "$RUNNER_TEMP/openssl/install/lib/libcrypto.so.1.1" || test -s "libcrypto.so.1.1"
-          test -s "$RUNNER_TEMP/openssl/install/lib/libssl.so.1.1" || test -s "libssl.so.1.1"
+          CRYPTO_SO="$(find . -name 'libcrypto.so.1.1' -type f -print -quit)"
+          SSL_SO="$(find . -name 'libssl.so.1.1' -type f -print -quit)"
+          test -n "$CRYPTO_SO" && test -n "$SSL_SO"
           mkdir -p "$GITHUB_WORKSPACE/app/src/main/jniLibs/armeabi-v7a"
-          cp "$(find . -name 'libcrypto.so.1.1' -type f -print -quit)" "$GITHUB_WORKSPACE/app/src/main/jniLibs/armeabi-v7a/libcrypto.so"
-          cp "$(find . -name 'libssl.so.1.1' -type f -print -quit)" "$GITHUB_WORKSPACE/app/src/main/jniLibs/armeabi-v7a/libssl.so"
+          cp "$CRYPTO_SO" "$GITHUB_WORKSPACE/app/src/main/jniLibs/armeabi-v7a/libcrypto.so"
+          cp "$SSL_SO" "$GITHUB_WORKSPACE/app/src/main/jniLibs/armeabi-v7a/libssl.so"
           readelf -d "$GITHUB_WORKSPACE/app/src/main/jniLibs/armeabi-v7a/libcrypto.so" | grep -F 'SONAME' | grep -F 'libcrypto.so.1.1'
           readelf -d "$GITHUB_WORKSPACE/app/src/main/jniLibs/armeabi-v7a/libssl.so" | grep -F 'SONAME' | grep -F 'libssl.so.1.1'
       - name: Build APK
