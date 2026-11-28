@@ -100,6 +100,8 @@ final class VlcMediaPlayer {
         if (surface == null || !surface.isValid()) return;
         out.setVideoSurface(surface, null);
         out.attachViews();
+        player.setAspectRatio(null);
+        player.setScale(0f);
     }
 
     void setDisplay(SurfaceHolder holder) {
@@ -108,6 +110,12 @@ final class VlcMediaPlayer {
         if (holder == null || !holder.getSurface().isValid()) return;
         out.setVideoSurface(holder.getSurface(), holder);
         out.attachViews();
+        player.setAspectRatio(null);
+        player.setScale(0f);
+    }
+
+    void setWindowSize(int width, int height) {
+        if (!released && width > 0 && height > 0) player.getVLCVout().setWindowSize(width, height);
     }
 
     void setWakeMode(Context context, int mode) { }
