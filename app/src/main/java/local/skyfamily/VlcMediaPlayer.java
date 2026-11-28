@@ -50,7 +50,7 @@ final class VlcMediaPlayer {
     VlcMediaPlayer(Context context) {
         ArrayList<String> options = new ArrayList<>();
         options.add("--no-video-title-show");
-        options.add("--network-caching=1000");
+        options.add("--network-caching=2500");
         options.add("--file-caching=300");
         options.add("--avcodec-hw=any");
         options.add("--no-sub-autodetect-file");
