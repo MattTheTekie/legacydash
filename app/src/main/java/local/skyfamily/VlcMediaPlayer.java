@@ -95,7 +95,7 @@ final class VlcMediaPlayer {
 
     void setDisplay(SurfaceHolder holder) {
         if (holder == null || !holder.getSurface().isValid()) return;
-        MediaPlayer.VLCVout out = player.getVLCVout();
+        IVLCVout out = player.getVLCVout();
         if (out.areViewsAttached()) out.detachViews();
         out.setVideoSurface(holder.getSurface(), holder);
         out.attachViews();
