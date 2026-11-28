@@ -61,10 +61,12 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          sdkmanager 'ndk;27.2.12479018'
-          export ANDROID_NDK_ROOT="$ANDROID_HOME/ndk/27.2.12479018"
-          TOOLCHAIN="$ANDROID_NDK_ROOT/toolchains/llvm/prebuilt/linux-x86_64/bin"
-          export PATH="$TOOLCHAIN:$PATH"
+          sdkmanager 'ndk;17.2.4988734'
+          export ANDROID_NDK_ROOT="$ANDROID_HOME/ndk/17.2.4988734"
+          export ANDROID_NDK="$ANDROID_NDK_ROOT"
+          GCC_TOOLCHAIN="$ANDROID_NDK_ROOT/toolchains/arm-linux-androideabi-4.9/prebuilt/linux-x86_64/bin"
+          test -x "$GCC_TOOLCHAIN/arm-linux-androideabi-gcc"
+          export PATH="$GCC_TOOLCHAIN:$PATH"
           mkdir -p "$RUNNER_TEMP/openssl"
           curl --fail --location --retry 3 \
             https://github.com/openssl/openssl/releases/download/OpenSSL_1_1_1w/openssl-1.1.1w.tar.gz \
