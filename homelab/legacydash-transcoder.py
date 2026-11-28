@@ -62,7 +62,7 @@ class Handler(BaseHTTPRequestHandler):
             "-c:v", "libx264", "-preset", "ultrafast", "-tune", "zerolatency",
             "-threads", "0",
             "-pix_fmt", "yuv420p", "-profile:v", "baseline", "-level:v", "3.1",
-            "-b:v", "1200k", "-maxrate", "1500k", "-bufsize", "2400k",
+            "-b:v", "1200k", "-maxrate", "1500k", "-bufsize", "4800k",
             "-c:a", "aac", "-b:a", "96k", "-ac", "2",
             # Reduce MPEG-TS muxer buffering and flush packets as soon as ready.
             "-muxdelay", "0", "-muxpreload", "0", "-flush_packets", "1",
