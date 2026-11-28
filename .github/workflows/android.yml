@@ -43,7 +43,7 @@ jobs:
           set -euo pipefail
           mkdir -p app/libs "$RUNNER_TEMP/ffmpeg"
           curl --fail --location --retry 3 \
-            https://github.com/wseemann/FFmpegMediaPlayer/releases/download/v1.0.4/prebuilt-aars.zip \
+            https://github.com/wseemann/FFmpegMediaPlayer/releases/download/v1.0.3/prebuilt-aars-with-https.zip \
             --output "$RUNNER_TEMP/ffmpeg/prebuilt-aars.zip"
           unzip -q "$RUNNER_TEMP/ffmpeg/prebuilt-aars.zip" -d "$RUNNER_TEMP/ffmpeg/unpacked"
           selected=""
@@ -56,7 +56,29 @@ jobs:
           done < <(find "$RUNNER_TEMP/ffmpeg/unpacked" -type f -name '*.aar' -print0)
           test -n "$selected" || { echo "No ARMv7 FFmpeg AAR containing libavformat.so was found"; exit 1; }
           cp "$selected" app/libs/FFmpegMediaPlayer-native.aar
-          echo "Selected non-HTTPS ARMv7 native archive for locally cached MP4 playback: $(basename "$selected")"
+          echo "Selected HTTPS-capable ARMv7 native archive: $(basename "$selected")"
+      - name: Build and package OpenSSL 1.1 for ARMv7
+        shell: bash
+        run: |
+          set -euo pipefail
+          sdkmanager 'ndk;27.2.12479018'
+          export ANDROID_NDK_ROOT="$ANDROID_HOME/ndk/27.2.12479018"
+          export PATH="$ANDROID_NDK_ROOT/toolchains/llvm/prebuilt/linux-x86_64/bin:$PATH"
+          mkdir -p "$RUNNER_TEMP/openssl"
+          curl --fail --location --retry 3 \
+            https://github.com/openssl/openssl/releases/download/OpenSSL_1_1_1w/openssl-1.1.1w.tar.gz \
+            --output "$RUNNER_TEMP/openssl/openssl-1.1.1w.tar.gz"
+          tar -xzf "$RUNNER_TEMP/openssl/openssl-1.1.1w.tar.gz" -C "$RUNNER_TEMP/openssl"
+          cd "$RUNNER_TEMP/openssl/openssl-1.1.1w"
+          ./Configure android-arm -D__ANDROID_API__=21 --prefix="$RUNNER_TEMP/openssl/install" shared no-tests no-docs
+          make -j2 SHLIB_VERSION_NUMBER=1.1 build_libs
+          test -s "$RUNNER_TEMP/openssl/install/lib/libcrypto.so.1.1" || test -s "libcrypto.so.1.1"
+          test -s "$RUNNER_TEMP/openssl/install/lib/libssl.so.1.1" || test -s "libssl.so.1.1"
+          mkdir -p "$GITHUB_WORKSPACE/app/src/main/jniLibs/armeabi-v7a"
+          cp "$(find . -name 'libcrypto.so.1.1' -type f -print -quit)" "$GITHUB_WORKSPACE/app/src/main/jniLibs/armeabi-v7a/libcrypto.so"
+          cp "$(find . -name 'libssl.so.1.1' -type f -print -quit)" "$GITHUB_WORKSPACE/app/src/main/jniLibs/armeabi-v7a/libssl.so"
+          readelf -d "$GITHUB_WORKSPACE/app/src/main/jniLibs/armeabi-v7a/libcrypto.so" | grep -F 'SONAME' | grep -F 'libcrypto.so.1.1'
+          readelf -d "$GITHUB_WORKSPACE/app/src/main/jniLibs/armeabi-v7a/libssl.so" | grep -F 'SONAME' | grep -F 'libssl.so.1.1'
       - name: Build APK
         run: gradle --no-daemon :app:assembleDebug
       - name: Sign APK with persistent release key
