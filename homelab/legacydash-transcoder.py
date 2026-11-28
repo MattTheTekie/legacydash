@@ -52,7 +52,7 @@ class Handler(BaseHTTPRequestHandler):
             # A cast is a video request: fail instead of silently returning
             # an audio-only MPEG-TS stream that the frame displays as music.
             "-map", "0:v:0", "-map", "0:a:0?",
-            "-vf", "scale=w='min(854,iw)':h='min(854,ih)':force_original_aspect_ratio=decrease:force_divisible_by=2,fps=30",
+            "-vf", "scale=w='min(854,iw)':h='min(854,ih)':force_original_aspect_ratio=decrease:force_divisible_by=2,fps=24",
             # Ultrafast substantially reduces CPU load on a small Proxmox VM.
             # Keep the H.264 baseline/480p-compatible output for the RK312x frame.
             "-c:v", "libx264", "-preset", "ultrafast", "-tune", "zerolatency",
