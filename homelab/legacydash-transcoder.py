@@ -22,7 +22,7 @@ class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         parsed = urlparse(self.path)
         if parsed.path == "/health":
-            body = b"ok\n"
+            body = b"ok\\n"
             self.send_response(200)
             self.send_header("Content-Type", "text/plain")
             self.send_header("Content-Length", str(len(body)))
@@ -53,7 +53,10 @@ class Handler(BaseHTTPRequestHandler):
             # an audio-only MPEG-TS stream that the frame displays as music.
             "-map", "0:v:0", "-map", "0:a:0?",
             "-vf", "scale=w='min(854,iw)':h='min(854,ih)':force_original_aspect_ratio=decrease:force_divisible_by=2,fps=30",
-            "-c:v", "libx264", "-preset", "veryfast", "-tune", "zerolatency",
+            # Ultrafast substantially reduces CPU load on a small Proxmox VM.
+            # Keep the H.264 baseline/480p-compatible output for the RK312x frame.
+            "-c:v", "libx264", "-preset", "ultrafast", "-tune", "zerolatency",
+            "-threads", "0",
             "-pix_fmt", "yuv420p", "-profile:v", "baseline", "-level:v", "3.1",
             "-b:v", "1200k", "-maxrate", "1500k", "-bufsize", "2400k",
             "-c:a", "aac", "-b:a", "96k", "-ac", "2",
@@ -71,7 +74,7 @@ class Handler(BaseHTTPRequestHandler):
             self.end_headers()
             self.close_connection = True
             while True:
-                chunk = process.stdout.read(32768)
+                chunk = process.stdout.read(131072)
                 if not chunk:
                     break
                 self.wfile.write(chunk)
