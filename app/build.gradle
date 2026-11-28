@@ -5,7 +5,7 @@ plugins { id 'com.android.application' }
 configurations.configureEach {
     exclude group: 'com.android.support'
 }
-android { namespace 'local.skyfamily'; compileSdk 35
+android { namespace 'local.skyfamily'; compileSdk 36
  defaultConfig { applicationId 'local.skyfamily'; minSdk 21; targetSdk 28; versionCode 39; versionName '0.39.0-alpha'; ndk { abiFilters 'armeabi-v7a' } }
  compileOptions { sourceCompatibility JavaVersion.VERSION_1_8; targetCompatibility JavaVersion.VERSION_1_8 }
 }
