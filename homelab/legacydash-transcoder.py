@@ -50,6 +50,7 @@ class Handler(BaseHTTPRequestHandler):
             "-stats_period", "2", "-progress", "pipe:2",
             "-reconnect", "1", "-reconnect_streamed", "1",
             "-reconnect_delay_max", "5", "-hwaccel", "none",
+            "-fflags", "+genpts", "-thread_queue_size", "512",
             "-analyzeduration", "10000000", "-probesize", "10000000",
             "-i", source,
             # A cast is a video request: fail instead of silently returning
@@ -63,6 +64,9 @@ class Handler(BaseHTTPRequestHandler):
             "-pix_fmt", "yuv420p", "-profile:v", "baseline", "-level:v", "3.1",
             "-b:v", "1200k", "-maxrate", "1500k", "-bufsize", "2400k",
             "-c:a", "aac", "-b:a", "96k", "-ac", "2",
+            # Reduce MPEG-TS muxer buffering and flush packets as soon as ready.
+            "-muxdelay", "0", "-muxpreload", "0", "-flush_packets", "1",
+            "-mpegts_flags", "+resend_headers",
             "-f", "mpegts", "pipe:1",
         ]
         process = None
