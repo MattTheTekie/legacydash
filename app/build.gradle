@@ -10,9 +10,6 @@ android { namespace 'local.skyfamily'; compileSdk 35
  compileOptions { sourceCompatibility JavaVersion.VERSION_1_8; targetCompatibility JavaVersion.VERSION_1_8 }
 }
 dependencies {
- implementation('com.github.wseemann:FFmpegMediaPlayer-core:1.0.5') {
-  exclude group: 'com.android.support', module: 'support-compat'
- }
  implementation files('libs/FFmpegMediaPlayer-native-https.aar')
  implementation 'com.github.davidmoten:predict4java:1.3.1'
  implementation 'com.google.zxing:core:3.3.3'
