@@ -46,8 +46,12 @@ class Handler(BaseHTTPRequestHandler):
         cmd = [
             FFMPEG, "-hide_banner", "-loglevel", "warning",
             "-reconnect", "1", "-reconnect_streamed", "1",
-            "-reconnect_delay_max", "5", "-hwaccel", "none", "-i", source,
-            "-map", "0:v:0?", "-map", "0:a:0?",
+            "-reconnect_delay_max", "5", "-hwaccel", "none",
+            "-analyzeduration", "10000000", "-probesize", "10000000",
+            "-i", source,
+            # A cast is a video request: fail instead of silently returning
+            # an audio-only MPEG-TS stream that the frame displays as music.
+            "-map", "0:v:0", "-map", "0:a:0?",
             "-vf", "scale=w='min(854,iw)':h='min(480,ih)':force_original_aspect_ratio=decrease:force_divisible_by=2,fps=30",
             "-c:v", "libx264", "-preset", "veryfast", "-tune", "zerolatency",
             "-pix_fmt", "yuv420p", "-profile:v", "baseline", "-level:v", "3.0",
@@ -57,7 +61,8 @@ class Handler(BaseHTTPRequestHandler):
         ]
         process = None
         try:
-            process = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, bufsize=0)
+            # Inherit stderr so FFmpeg probe/decoder errors are captured by systemd journal.
+            process = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=None, bufsize=0)
             active.add(process)
             self.send_response(200)
             self.send_header("Content-Type", "video/mp2t")
