@@ -40,6 +40,17 @@ final class VlcMediaPlayer {
     private int videoHeight;
     private volatile long pendingSeekTime = -1;
     private final Runnable seekFallback = () -> completeSeek();
+    private int trackProbeCount;
+    private final Runnable trackProbe = new Runnable() {
+        @Override public void run() {
+            if (released || !player.isPlaying()) return;
+            updateVideoTrackInfo();
+            applyVideoFit();
+            if ((videoWidth <= 0 || videoHeight <= 0) && trackProbeCount++ < 40) {
+                main.postDelayed(this, 250);
+            }
+        }
+    };
     private OnPreparedListener preparedListener;
     private OnCompletionListener completionListener;
     private OnErrorListener errorListener;
@@ -52,7 +63,7 @@ final class VlcMediaPlayer {
         options.add("--no-video-title-show");
         options.add("--network-caching=2500");
         options.add("--file-caching=300");
-        options.add("--avcodec-hw=none");
+        options.add("--avcodec-hw=any");
         options.add("--no-sub-autodetect-file");
         libVLC = new LibVLC(context.getApplicationContext(), options);
         player = new MediaPlayer(libVLC);
@@ -64,10 +75,11 @@ final class VlcMediaPlayer {
         if (type == MediaPlayer.Event.Playing) {
             main.post(() -> {
                 if (released) return;
+                trackProbeCount = 0;
+                main.removeCallbacks(trackProbe);
                 updateVideoTrackInfo();
                 applyVideoFit();
-                main.postDelayed(() -> { if (!released) updateVideoTrackInfo(); }, 300);
-                main.postDelayed(() -> { if (!released) updateVideoTrackInfo(); }, 1000);
+                main.post(trackProbe);
                 if (!prepared) {
                     prepared = true;
                     if (preparedListener != null) preparedListener.onPrepared(this);
@@ -207,6 +219,7 @@ final class VlcMediaPlayer {
         if (released) return;
         released = true;
         main.removeCallbacks(seekFallback);
+        main.removeCallbacks(trackProbe);
         pendingSeekTime = -1;
         try { player.stop(); } catch (Exception ignored) { }
         try { player.getVLCVout().detachViews(); } catch (Exception ignored) { }
