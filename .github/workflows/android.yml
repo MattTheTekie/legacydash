@@ -87,12 +87,20 @@ jobs:
           GCC_TOOLCHAIN="$(find "$ANDROID_NDK_ROOT/toolchains/arm-linux-androideabi-4.9/prebuilt" -type d -name bin -print -quit)"
           test -n "$GCC_TOOLCHAIN" || { echo "NDK GCC bin directory missing"; exit 1; }
           GCC_TOOLCHAIN="$(realpath "$GCC_TOOLCHAIN")"
+          LLVM_BIN="$ANDROID_NDK_ROOT/toolchains/llvm/prebuilt/linux-x86_64/bin"
+          test -x "$LLVM_BIN/clang" || { echo "NDK r17c clang missing: $LLVM_BIN/clang"; exit 1; }
           GCC="$GCC_TOOLCHAIN/arm-linux-androideabi-gcc"
           test -x "$GCC" || { echo "NDK GCC executable missing: $GCC"; ls -la "$GCC_TOOLCHAIN"; exit 1; }
-          export PATH="$GCC_TOOLCHAIN:$PATH"
+          # OpenSSL 1.1.1w prefers an NDK-local clang when it is first on PATH.
+          # Keep GCC's 4.9 toolchain available because this OpenSSL release uses
+          # it as clang's --gcc-toolchain sysroot on Android.
+          export PATH="$LLVM_BIN:$GCC_TOOLCHAIN:$PATH"
+          export CC=clang
           echo "Canonical NDK: $ANDROID_NDK_ROOT"
-          echo "Canonical GCC: $GCC"
-          command -v arm-linux-androideabi-gcc
+          echo "OpenSSL clang: $(command -v clang)"
+          echo "Legacy GCC sysroot: $GCC"
+          case "$(command -v clang)" in "$ANDROID_NDK_ROOT"/*) ;; *) echo "clang is not from selected NDK"; exit 1;; esac
+          clang --version
           arm-linux-androideabi-gcc --version
           mkdir -p "$RUNNER_TEMP/openssl"
           curl --fail --location --retry 3 \
