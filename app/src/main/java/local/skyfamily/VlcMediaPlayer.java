@@ -75,7 +75,7 @@ final class VlcMediaPlayer {
                 infoListener.onInfo(this, percent >= 100 ? MEDIA_INFO_BUFFERING_END : MEDIA_INFO_BUFFERING_START, percent);
             });
         } else if (type == MediaPlayer.Event.Vout) {
-            final int count = event.getVout();
+            final int count = event.getVoutCount();
             main.post(() -> {
                 if (released) return;
                 videoWidth = count > 0 ? 1 : 0;
