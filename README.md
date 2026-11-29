@@ -77,5 +77,70 @@ adb push "$HOME/legacydash-menu-raw.sh" \
 
 
 
+
+## Startup Script
+
+cat > /tmp/legacydash-menu-watch.sh <<'EOF'
+#!/system/bin/sh
+export PATH=/system/bin:/system/xbin
+
+# Create this file to disable the Menu listener.
+[ -e /data/local/tmp/legacydash-menu.disabled ] && exit 0
+
+while [ ! -e /dev/input/event2 ]; do
+    sleep 2
+done
+
+echo "Menu listener started"
+
+while [ ! -e /data/local/tmp/legacydash-menu.disabled ]; do
+    getevent -c 1 /dev/input/event2 || exit 1
+    echo "Input detected: opening legacydash"
+    am start -n local.skyfamily/.CalendarPhotosActivity </dev/null
+    sleep 1
+done
+EOF
+
+cat > /tmp/legacydash-boot-wrapper.sh <<'EOF'
+#!/system/bin/sh
+export PATH=/system/bin:/system/xbin
+
+/system/bin/sh /data/local/tmp/legacydash-menu-watch.sh \
+    </dev/null >>/data/local/tmp/legacydash-menu.log 2>&1 &
+
+# Preserve the existing startup behavior and Home watcher.
+exec /system/bin/sh /system/bin/install-recovery.sh.before-menu
+EOF
+
+./adb push /tmp/legacydash-menu-watch.sh /data/local/tmp/legacydash-menu-watch.sh
+./adb push /tmp/legacydash-boot-wrapper.sh /data/local/tmp/legacydash-boot-wrapper.sh
+
+
+
+
+./adb shell "su -c '
+if [ -e /system/bin/install-recovery.sh.before-menu ]; then
+    echo BACKUP-ALREADY-EXISTS--STOPPING
+    exit 1
+fi
+
+mount -o remount,rw /system || exit 1
+
+cp -p /system/bin/install-recovery.sh \
+    /system/bin/install-recovery.sh.before-menu || exit 1
+
+chmod 700 /data/local/tmp/legacydash-menu-watch.sh || exit 1
+
+cat /data/local/tmp/legacydash-boot-wrapper.sh \
+    > /system/bin/install-recovery.sh || exit 1
+
+chmod 755 /system/bin/install-recovery.sh || exit 1
+sync
+echo MENU-AUTOBOOT-INSTALLED
+'"
+
+
+
+
 ## Included
 Installed-app launcher; local calendar entries and dated notes; finger drawing, one colouring outline and PNG saving; small repeating daily word puzzle; original text-only feeding/training pet; configurable web panels for Immich, ISS, news and camera pages. Books and local media open in separately installed readers/players; DLNA casting; and more!
