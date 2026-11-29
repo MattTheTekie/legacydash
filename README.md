@@ -2,9 +2,10 @@
 
 As much as I generally don't like AI, using it to free devices from ewaste is something I feel like it should be used for. I could NOT find a app for this specific use case that works with the hardware constraints I have, and yes I made this for personal use. (This is for my family smart photo frame that was locked behind a subscription paywall.) It took FOREVER of pushing ChatGPT and Perplexity in the correct direction to produce. If you want to contribute or make a fork feel free to do so.
 
-This application targets Android 5.1.1. You need to prompt an AI to use root to brute force update the SSL certs for the device or the weather or many sites won't load correctly, and use an AI to brute force uninstall the old webview and reinstall the new webview to the latest one for 5.1.1 from LineageOS https://www.apkmirror.com/apk/lineageos/android-system-webview-2/android-system-webview-2-90-0-4430-82-release/android-system-webview-90-0-4430-82-13-android-apk-download/ , and for the web browser just get https://www.reddit.com/r/androidafterlife/comments/1n0jhqv/the_2022_version_of_silk_browser_is_a_godsend_for/. I would also suggest getting something like File Manager+, and heliboard. I will also post the script for hitting home, and going back below.
+This application targets Android 5.1.1. You need to prompt an AI to use root to brute force update the SSL certs for the device or the weather or many sites won't load correctly, and use an AI to brute force uninstall the old webview and reinstall the new webview to the latest one for 5.1.1 from LineageOS https://www.apkmirror.com/apk/lineageos/android-system-webview-2/android-system-webview-2-90-0-4430-82-release/android-system-webview-90-0-4430-82-13-android-apk-download/ , and for the web browser just get https://www.reddit.com/r/androidafterlife/comments/1n0jhqv/the_2022_version_of_silk_browser_is_a_godsend_for/. I would also suggest getting something like File Manager+, and heliboard. The scripts for system navigation, alongside a automatic boot wrapper are listed below.
 
-#### cat > "$HOME/legacydash-menu-raw.sh" <<'EOF'
+````
+ cat > "$HOME/legacydash-menu-raw.sh" <<'EOF'
 #!/system/bin/sh
 export PATH=/system/bin:/system/xbin
 
@@ -74,12 +75,10 @@ EOF
 
 adb push "$HOME/legacydash-menu-raw.sh" \
     /data/local/tmp/legacydash-menu-raw.sh
-
-
-
+````
 
 ## Startup Script
-
+````
 cat > /tmp/legacydash-menu-watch.sh <<'EOF'
 #!/system/bin/sh
 export PATH=/system/bin:/system/xbin
@@ -138,9 +137,7 @@ chmod 755 /system/bin/install-recovery.sh || exit 1
 sync
 echo MENU-AUTOBOOT-INSTALLED
 '"
-
-
-
+````
 
 ## Included
 Installed-app launcher; local calendar entries and dated notes; finger drawing, one colouring outline and PNG saving; small repeating daily word puzzle; original text-only feeding/training pet; configurable web panels for Immich, ISS, news and camera pages. Books and local media open in separately installed readers/players; DLNA casting; and more!
