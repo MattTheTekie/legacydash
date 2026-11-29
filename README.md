@@ -2,7 +2,80 @@
 
 As much as I generally don't like AI, using it to free devices from ewaste is something I feel like it should be used for. I could NOT find a app for this specific use case that works with the hardware constraints I have, and yes I made this for personal use. (This is for my family smart photo frame that was locked behind a subscription paywall.) It took FOREVER of pushing ChatGPT and Perplexity in the correct direction to produce. If you want to contribute or make a fork feel free to do so.
 
-This application targets Android 5.1.1. You need to prompt an AI to use root to brute force update the SSL certs for the device or the weather or many sites won't load correctly, and use an AI to brute force uninstall the old webview and reinstall the new webview to the latest one for 5.1.1 from LineageOS https://www.apkmirror.com/apk/lineageos/android-system-webview-2/android-system-webview-2-90-0-4430-82-release/android-system-webview-90-0-4430-82-13-android-apk-download/ , and for the web browser just get https://www.reddit.com/r/androidafterlife/comments/1n0jhqv/the_2022_version_of_silk_browser_is_a_godsend_for/. I would also suggest getting something like File Manager+, and heliboard. I will also post the scripts for hitting home, and going back. 
+This application targets Android 5.1.1. You need to prompt an AI to use root to brute force update the SSL certs for the device or the weather or many sites won't load correctly, and use an AI to brute force uninstall the old webview and reinstall the new webview to the latest one for 5.1.1 from LineageOS https://www.apkmirror.com/apk/lineageos/android-system-webview-2/android-system-webview-2-90-0-4430-82-release/android-system-webview-90-0-4430-82-13-android-apk-download/ , and for the web browser just get https://www.reddit.com/r/androidafterlife/comments/1n0jhqv/the_2022_version_of_silk_browser_is_a_godsend_for/. I would also suggest getting something like File Manager+, and heliboard. I will also post the script for hitting home, and going back below.
+
+#### cat > "$HOME/legacydash-menu-raw.sh" <<'EOF'
+#!/system/bin/sh
+export PATH=/system/bin:/system/xbin
+
+DISABLED=/data/local/tmp/legacydash-menu.disabled
+[ -e "$DISABLED" ] && exit 0
+
+while [ ! -e /dev/input/event2 ]; do
+    sleep 2
+done
+
+# Keep the same input connection open throughout the loop.
+exec 3</dev/input/event2 || exit 1
+
+echo "Raw Menu listener started: single = legacydash; double = Back"
+
+pending=""
+sequence=0
+
+while [ ! -e "$DISABLED" ]; do
+    # Read one complete 16-byte event from the existing connection.
+    bytes="$(busybox dd bs=16 count=1 <&3 2>/dev/null |
+        busybox od -An -tx1)"
+
+    set -- $bytes
+
+    if [ "$#" -ne 16 ]; then
+        echo "Input read failed: expected 16 bytes, received $#"
+        exit 1
+    fi
+
+    # Discard the eight timestamp bytes.
+    shift 8
+
+    # Match only Menu down, not release, repeat, or other keys.
+    [ "$*" = "01 00 8b 00 01 00 00 00" ] || continue
+
+    echo "Menu down"
+
+    if [ -n "$pending" ] && rmdir "$pending" 2>/dev/null; then
+        pending=""
+        echo "Double tap: Back"
+        input keyevent 4 </dev/null
+    else
+        sequence=$((sequence + 1))
+        pending="/data/local/tmp/legacydash-menu-raw-$$-$sequence"
+
+        mkdir "$pending" || exit 1
+
+        (
+            marker="$pending"
+            busybox usleep 650000
+
+            # A second press removes this marker to cancel Home.
+            if rmdir "$marker" 2>/dev/null; then
+                [ -e "$DISABLED" ] && exit 0
+                echo "Single tap: opening legacydash"
+                am start -n local.skyfamily/.CalendarPhotosActivity \
+                    </dev/null
+            fi
+        ) </dev/null 3<&- &
+    fi
+done
+
+[ -n "$pending" ] && rmdir "$pending" 2>/dev/null
+exit 0
+EOF
+
+adb push "$HOME/legacydash-menu-raw.sh" \
+    /data/local/tmp/legacydash-menu-raw.sh
+
+
 
 ## Included
 Installed-app launcher; local calendar entries and dated notes; finger drawing, one colouring outline and PNG saving; small repeating daily word puzzle; original text-only feeding/training pet; configurable web panels for Immich, ISS, news and camera pages. Books and local media open in separately installed readers/players; DLNA casting; and more!
